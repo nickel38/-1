@@ -1,44 +1,47 @@
-"""Разбор слов с кавычками и подстановкой переменных без запуска оболочки."""
+"""Разбор слов с кавычками и переменными без запуска оболочки."""
 import os
 import re
 
 
-VARIABLE = re.compile(r'\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))')
+PART = re.compile(r"""\s+|'[^']*'|"(?:\\.|[^"\\])*"|\\.|[^\s'"\\]+""")
+EXPANSION = re.compile(r'\\(.)|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)')
+
+
+def expand(text):
+    """Раскрыть переменные и экранированные символы за один проход."""
+    def value(match):
+        if match[1] is not None:
+            return match[1]
+        return os.getenv(match[2] or match[3], '')
+
+    return EXPANSION.sub(value, text)
+
+
+def fragment(token):
+    if token.startswith("'"):
+        return token[1:-1]
+    if token.startswith('"'):
+        return expand(token[1:-1])
+    return expand(token)
 
 
 def words(line):
-    """Сохранить пустые аргументы и пробелы внутри подставленного значения."""
+    """Сохранить пустые аргументы и пробелы в подставленном значении."""
     result = []
     word = []
-    quote = ''
-    active = False
     pos = 0
     while pos < len(line):
-        char = line[pos]
-        pos += 1
-        if char.isspace() and not quote:
-            if active:
+        match = PART.match(line, pos)
+        if match is None:
+            raise ValueError('незакрытая кавычка или обратная косая черта')
+        token = match[0]
+        if token.isspace():
+            if word:
                 result.append(''.join(word))
-            word, active = [], False
-            continue
-        active = True
-        if char in "'\"" and not quote:
-            quote = char
-        elif char == quote:
-            quote = ''
-        elif char == '\\' and quote != "'":
-            if pos == len(line):
-                raise ValueError('незавершённое экранирование')
-            word.append(line[pos])
-            pos += 1
-        elif char == '$' and quote != "'" and (m := VARIABLE.match(
-                line, pos - 1)):
-            word.append(os.getenv(m.group(1) or m.group(2), ''))
-            pos = m.end()
+            word = []
         else:
-            word.append(char)
-    if quote:
-        raise ValueError('незакрытая кавычка')
-    if active:
+            word.append(fragment(token))
+        pos = match.end()
+    if word:
         result.append(''.join(word))
     return result
