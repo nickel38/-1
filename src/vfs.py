@@ -53,3 +53,25 @@ def load(path):
         return decode(element)
     except (ET.ParseError, OSError, ValueError, RecursionError) as exc:
         raise ValueError(f'ошибка загрузки VFS {path}: {exc}') from exc
+
+
+def resolve(root, cwd, path):
+    """Проверить компоненты по порядку, включая каталог перед '..'."""
+    if not path:
+        raise ValueError('пустой путь')
+    stack = [('', root)]
+    parts = [] if path.startswith('/') else cwd.split('/')
+    for part in parts + path.split('/'):
+        parent = stack[-1][1]
+        if not parent.directory:
+            raise ValueError(f'не каталог: {stack[-1][0]}')
+        if part in ('', '.'):
+            continue
+        if part == '..':
+            if len(stack) > 1:
+                stack.pop()
+            continue
+        if part not in parent.children:
+            raise ValueError(f'нет такого файла или каталога: {part}')
+        stack.append((part, parent.children[part]))
+    return '/'.join(name for name, _ in stack) or '/', stack[-1][1]

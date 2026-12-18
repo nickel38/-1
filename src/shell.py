@@ -2,6 +2,7 @@
 import getpass
 import socket
 
+from .commands import change_directory, listing, system_info
 from .vfs import load
 from .parser import words
 
@@ -28,8 +29,12 @@ class Shell:
         name, *args = tokens
         if name == 'conf-dump' and not args:
             return self.dump()
-        if name in ('ls', 'cd'):
-            return repr([name, *args])
+        if name == 'ls':
+            return listing(self, args)
+        if name == 'cd':
+            return change_directory(self, args)
+        if name in ('uptime', 'who'):
+            return system_info(name, args)
         if name == 'exit' and not args:
             self.running = False
             return ''
