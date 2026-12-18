@@ -15,7 +15,7 @@ class Shell:
         self.cwd = '/'
 
     def dump(self):
-        return "\n".join(f"{key}={value or chr(45)}"
+        return "\n".join(f"{key}={value or '-'}"
                          for key, value in self.config.items())
 
     def prompt(self):

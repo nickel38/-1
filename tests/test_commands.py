@@ -11,8 +11,8 @@ class NavigationTests(unittest.TestCase):
     def test_listing(self):
         self.assertEqual(self.shell.execute('ls'), 'lab')
         self.assertEqual(self.shell.execute('ls -a'), '.hidden\nlab')
-        self.assertIn('student:users 3 /lab/week/day/my notes', self.shell.execute(
-            'ls -l "/lab/week/day/my notes"'))
+        result = self.shell.execute('ls -l "/lab/week/day/my notes"')
+        self.assertIn('student:users 3 /lab/week/day/my notes', result)
 
     def test_paths(self):
         self.shell.execute('cd lab/week/day/../.')
