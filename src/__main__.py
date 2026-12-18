@@ -13,9 +13,9 @@ def display(shell, line):
 
 def main():
     config = settings()
-    shell = Shell(config)
-    print(shell.dump(), flush=True)
     try:
+        shell = Shell(config)
+        print(shell.dump(), flush=True)
         if config['startup']:
             startup(shell, config['startup'], display)
     except (OSError, ValueError) as exc:
