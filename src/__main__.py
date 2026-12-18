@@ -1,6 +1,7 @@
 """Консольная точка входа."""
 import sys
 
+from .config import settings, startup
 from .shell import Shell
 
 
@@ -11,7 +12,15 @@ def display(shell, line):
 
 
 def main():
-    shell = Shell()
+    config = settings()
+    shell = Shell(config)
+    print(shell.dump(), flush=True)
+    try:
+        if config['startup']:
+            startup(shell, config['startup'], display)
+    except (OSError, ValueError) as exc:
+        print(f'Ошибка: {exc}', file=sys.stderr)
+        return 1
     while shell.running:
         try:
             display(shell, input(shell.prompt()))
