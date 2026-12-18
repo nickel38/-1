@@ -2,7 +2,7 @@
 import getpass
 import socket
 
-from .commands import change_directory, listing, system_info
+from .commands import change_directory, change_owner, listing, system_info
 from .vfs import load
 from .parser import words
 
@@ -29,6 +29,8 @@ class Shell:
         name, *args = tokens
         if name == 'conf-dump' and not args:
             return self.dump()
+        if name == 'chown':
+            return change_owner(self, args)
         if name == 'ls':
             return listing(self, args)
         if name == 'cd':

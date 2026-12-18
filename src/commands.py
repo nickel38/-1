@@ -56,3 +56,18 @@ def system_info(name, args):
     except (OSError, subprocess.CalledProcessError) as exc:
         raise ValueError(f'{name}: {exc}') from exc
     return result.stdout.rstrip('\n')
+
+
+def change_owner(shell, args):
+    """Проверить все цели, затем изменить метаданные узлов."""
+    if len(args) < 2:
+        raise ValueError('chown владелец[:группа] путь ...')
+    spec, *paths = args
+    owner, _, group = spec.partition(':')
+    if not (owner or group) or ':' in group:
+        raise ValueError('некорректный владелец или группа')
+    targets = [resolve(shell.root, shell.cwd, path)[1] for path in paths]
+    for node in targets:
+        node.owner = owner or node.owner
+        node.group = group or node.group
+    return ''
